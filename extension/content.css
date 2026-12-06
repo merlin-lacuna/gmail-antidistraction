@@ -12,22 +12,29 @@ html:not(.gad-off) tr.zA:not(.gad-revealed) .y2 {
   user-select: none;
 }
 
-/* --gad-eye-right is the distance from the right end of the subject cell
-   to the eye. content.js measures it the first time that Gmail shows its
-   quick action buttons (archive, delete, and so on), so that the eye is
-   always just to the left of them and never moves. */
+/* The eye is positioned relative to the whole row (tr), because Gmail
+   changes the width of the subject cell when the pointer is over a row.
+   --gad-eye-right is the distance from the right end of the row to the
+   eye. content.js measures it when Gmail first shows its quick action
+   buttons (archive, delete, and so on), so that the eye is always just to
+   the left of them and never moves.
+   --gad-cell-pad is the space that keeps the subject text clear of the
+   eye. content.js calculates it from the same measurement. */
 
-/* The subject cell. The extra space on the right keeps the subject text
-   clear of the eye button. */
-.gad-cell {
+tr.zA {
   position: relative;
-  padding-right: calc(var(--gad-eye-right, 72px) + 30px) !important;
+}
+
+/* "static" makes the row, not the cell, the reference for the eye. */
+td.gad-cell {
+  position: static !important;
+  padding-right: var(--gad-cell-pad, 34px) !important;
 }
 
 .gad-eye {
   position: absolute;
   top: 50%;
-  right: var(--gad-eye-right, 72px);
+  right: var(--gad-eye-right, 180px);
   transform: translateY(-50%);
   z-index: 5;
   display: flex;
@@ -40,18 +47,17 @@ html:not(.gad-off) tr.zA:not(.gad-revealed) .y2 {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: inherit;
-  opacity: 0.6;
+  /* Blue, so that it is clear that the eye is not part of Gmail. */
+  color: #1a73e8;
   cursor: pointer;
 }
 
 .gad-eye:hover {
-  opacity: 1;
-  background: rgba(127, 127, 127, 0.18);
+  color: #1557b0;
+  background: rgba(26, 115, 232, 0.14);
 }
 
 .gad-eye:focus-visible {
-  opacity: 1;
   outline: 2px solid #1a73e8;
   outline-offset: 1px;
 }

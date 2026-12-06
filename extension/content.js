@@ -126,18 +126,23 @@
 
   // ---- Keep the eye clear of Gmail's quick action buttons ----
   // When the pointer is over a row, Gmail shows buttons such as Archive and
-  // Delete where the date was, and they reach into the subject cell. The
-  // eye is always placed just to the left of those buttons, in every row,
-  // so that it does not move on hover. The distance is measured when the
-  // pointer is over a row and saved for the next visit. Only the position
-  // on screen is used, so this keeps working if Gmail renames its classes.
+  // Delete where the date was, and makes the subject cell narrower. The eye
+  // is positioned relative to the whole row (see content.css), always just
+  // to the left of those buttons, so that it does not move on hover. The
+  // distance is measured when the pointer is over a row and saved for the
+  // next visit. Only positions on screen are used, so this keeps working
+  // if Gmail renames its internal classes.
 
-  const OFFSET_KEY = "eyeOffset";
+  const OFFSET_KEY = "eyeOffset2";
+  const DEFAULT_OFFSET = 180;
+  const EYE_WIDTH = 28;
   let eyeOffset = null;
+  let cellPad = null;
 
   function setEyeOffset(px) {
     eyeOffset = px;
     root.style.setProperty("--gad-eye-right", `${px}px`);
+    updateCellPad();
   }
 
   chrome.storage.local.get({ [OFFSET_KEY]: null }, (items) => {
@@ -145,24 +150,45 @@
     if (typeof saved === "number" && eyeOffset === null) setEyeOffset(saved);
   });
 
+  // Space at the right end of the subject cell, so that a revealed subject
+  // ends before the eye. Calculated from a row that the pointer is not over.
+  function updateCellPad() {
+    const row = [...document.querySelectorAll("tr.zA")].find(
+      (r) => r !== hoveredRow && subjectCell(r)
+    );
+    if (!row) return;
+    const rowRight = row.getBoundingClientRect().right;
+    const cellRight = subjectCell(row).getBoundingClientRect().right;
+    const offset = eyeOffset === null ? DEFAULT_OFFSET : eyeOffset;
+    const pad = Math.max(8, Math.round(offset + EYE_WIDTH + 6 - (rowRight - cellRight)));
+    if (pad !== cellPad) {
+      cellPad = pad;
+      root.style.setProperty("--gad-cell-pad", `${pad}px`);
+    }
+  }
+
+  // Finds the left end of Gmail's quick action buttons in a row that the
+  // pointer is over, and places the eye 4 pixels to the left of it.
   function measure(row) {
     const cell = subjectCell(row);
     if (!cell) return;
-    const cellRect = cell.getBoundingClientRect();
+    const rowRect = row.getBoundingClientRect();
     let left = Infinity;
+    let count = 0;
     for (let td = cell.nextElementSibling; td; td = td.nextElementSibling) {
-      for (const el of td.querySelectorAll("*")) {
+      for (const el of td.querySelectorAll("li, [role='button'], [data-tooltip]")) {
         const r = el.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) continue;
-        if (r.right <= cellRect.left || r.left >= cellRect.right) continue;
+        if (getComputedStyle(el).visibility === "hidden") continue;
         // Only count elements on the same line as the subject.
-        if (r.bottom <= cellRect.top || r.top >= cellRect.bottom) continue;
+        if (r.bottom <= rowRect.top || r.top >= rowRect.bottom) continue;
         left = Math.min(left, r.left);
+        count++;
       }
     }
-    // No quick action buttons over the subject cell: keep the current value.
-    if (left === Infinity) return;
-    const offset = Math.round(cellRect.right - left + 4);
+    // No quick action buttons found: keep the current value.
+    if (count === 0) return;
+    const offset = Math.round(rowRect.right - left + 4);
     if (eyeOffset === null || Math.abs(offset - eyeOffset) > 1) {
       setEyeOffset(offset);
       chrome.storage.local.set({ [OFFSET_KEY]: offset });
@@ -233,11 +259,14 @@
     requestAnimationFrame(() => {
       scheduled = false;
       scan();
+      updateCellPad();
     });
   }
 
   function start() {
     scan();
+    updateCellPad();
+    window.addEventListener("resize", scheduleScan);
     new MutationObserver(scheduleScan).observe(document.body, {
       childList: true,
       subtree: true,
