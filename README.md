@@ -5,7 +5,8 @@ A Chrome extension that blurs the subject lines in your Gmail inbox, so that you
 ## What it does
 
 - Blurs the subject line and the preview text of every email in the Gmail list. The sender name stays visible.
-- Puts a **Reveal Subject Line** button on each blurred subject. Click it to show the subject of that one email. All other subjects stay blurred, and the email stays closed.
+- Puts an eye icon at the right end of each subject, next to the date. Click the open eye (tooltip: "Reveal subject line") to show the subject of that one email. All other subjects stay blurred, and the email stays closed. Click the closed eye (tooltip: "Hide subject line") to blur the subject again.
+- Keeps the eye clear of Gmail's labels and quick action buttons. When you point at a row and Gmail shows Archive, Delete and the other quick actions, the eye moves to their left.
 - Keeps a revealed subject visible while Gmail redraws the list. When you reload Gmail, all subjects are blurred again.
 - Has an on/off switch: click the extension icon in the Chrome toolbar and use **Blur subject lines**. When you turn blurring on again, all subjects are blurred again.
 
