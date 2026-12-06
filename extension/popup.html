@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Gmail Anti-Distraction</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 14px 16px;
+        width: 240px;
+        font: 13px/1.4 Roboto, Arial, sans-serif;
+        color: #202124;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+      }
+      p {
+        margin: 10px 0 0;
+        color: #5f6368;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Gmail Anti-Distraction</h1>
+    <label>
+      <input type="checkbox" id="enabled" />
+      Blur subject lines
+    </label>
+    <p>When you turn blurring on again, all subject lines are blurred again.</p>
+    <script src="popup.js"></script>
+  </body>
+</html>
