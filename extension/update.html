@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Update Gmail Anti-Distraction</title>
+    <style>
+      body {
+        max-width: 620px;
+        margin: 40px auto;
+        padding: 0 20px;
+        font: 14px/1.5 Roboto, Arial, sans-serif;
+        color: #202124;
+      }
+      h1 {
+        font-size: 20px;
+        font-weight: 600;
+      }
+      table {
+        border-collapse: collapse;
+        margin: 12px 0 20px;
+      }
+      td {
+        padding: 2px 16px 2px 0;
+      }
+      button {
+        padding: 8px 18px;
+        border: 0;
+        border-radius: 18px;
+        background: #1a73e8;
+        color: #fff;
+        font: 500 14px Roboto, Arial, sans-serif;
+        cursor: pointer;
+      }
+      button:disabled {
+        background: #c4c7c5;
+        cursor: default;
+      }
+      .link {
+        padding: 0;
+        background: none;
+        color: #1a73e8;
+        font-weight: 400;
+        text-decoration: underline;
+      }
+      #status {
+        margin-top: 16px;
+        white-space: pre-line;
+      }
+      .error {
+        color: #c5221f;
+      }
+      .help {
+        margin-top: 28px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        background: #f1f3f4;
+        color: #3c4043;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Update Gmail Anti-Distraction</h1>
+    <table>
+      <tr><td>Installed version</td><td id="current">…</td></tr>
+      <tr><td>Newest version on GitHub</td><td id="latest">checking…</td></tr>
+      <tr><td>Extension folder</td><td id="folder">not selected yet</td></tr>
+    </table>
+
+    <button id="update" disabled>Update now</button>
+    <button id="change-folder" class="link" hidden>Select a different folder</button>
+
+    <div id="status"></div>
+
+    <div class="help">
+      <strong>How this works.</strong> Chrome does not let an extension replace
+      its own files. The first time that you update, Chrome asks you to select
+      the folder that you selected in <code>chrome://extensions</code> with
+      <em>Load unpacked</em> (the <code>extension</code> folder), and to allow
+      this page to edit it. The updater then downloads the new files from
+      GitHub into that folder, reloads the extension, and reloads your Gmail
+      tabs. Later updates use the same folder. Chrome can ask you again to
+      allow the edit.
+    </div>
+
+    <script type="module" src="update.js"></script>
+  </body>
+</html>

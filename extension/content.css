@@ -12,20 +12,22 @@ html:not(.gad-off) tr.zA:not(.gad-revealed) .y2 {
   user-select: none;
 }
 
+/* --gad-eye-right is the distance from the right end of the subject cell
+   to the eye. content.js measures it the first time that Gmail shows its
+   quick action buttons (archive, delete, and so on), so that the eye is
+   always just to the left of them and never moves. */
+
 /* The subject cell. The extra space on the right keeps the subject text
    clear of the eye button. */
 .gad-cell {
   position: relative;
-  padding-right: 34px !important;
+  padding-right: calc(var(--gad-eye-right, 72px) + 30px) !important;
 }
 
-/* The eye button sits at the right end of the subject cell, next to the
-   date. content.js moves it to the left when Gmail shows its quick action
-   buttons (archive, delete, and so on) over that area. */
 .gad-eye {
   position: absolute;
   top: 50%;
-  right: 4px;
+  right: var(--gad-eye-right, 72px);
   transform: translateY(-50%);
   z-index: 5;
   display: flex;

@@ -7,7 +7,7 @@
       body {
         margin: 0;
         padding: 14px 16px;
-        width: 240px;
+        width: 250px;
         font: 13px/1.4 Roboto, Arial, sans-serif;
         color: #202124;
       }
@@ -27,6 +27,27 @@
         color: #5f6368;
         font-size: 12px;
       }
+      .update {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid #e0e0e0;
+        font-size: 12px;
+        color: #5f6368;
+      }
+      button {
+        margin-top: 6px;
+        padding: 5px 12px;
+        border: 0;
+        border-radius: 14px;
+        background: #1a73e8;
+        color: #fff;
+        font: 500 12px Roboto, Arial, sans-serif;
+        cursor: pointer;
+      }
+      button.secondary {
+        background: #e8f0fe;
+        color: #1a73e8;
+      }
     </style>
   </head>
   <body>
@@ -36,6 +57,12 @@
       Blur subject lines
     </label>
     <p>When you turn blurring on again, all subject lines are blurred again.</p>
-    <script src="popup.js"></script>
+
+    <div class="update">
+      <div id="update-text">Version …</div>
+      <button id="update-btn" class="secondary">Check for updates</button>
+    </div>
+
+    <script type="module" src="popup.js"></script>
   </body>
 </html>

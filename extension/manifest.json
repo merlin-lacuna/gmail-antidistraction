@@ -1,9 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Gmail Anti-Distraction",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Blurs email subject lines in the Gmail inbox so that you can sort email by sender.",
-  "permissions": ["storage"],
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
   "action": {
     "default_title": "Gmail Anti-Distraction",
     "default_popup": "popup.html",
@@ -22,10 +25,23 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://mail.google.com/*"],
-      "css": ["content.css"],
-      "js": ["content.js"],
+      "matches": [
+        "https://mail.google.com/*"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_start"
     }
-  ]
+  ],
+  "host_permissions": [
+    "https://mail.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  }
 }

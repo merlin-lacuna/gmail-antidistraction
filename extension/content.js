@@ -126,17 +126,30 @@
 
   // ---- Keep the eye clear of Gmail's quick action buttons ----
   // When the pointer is over a row, Gmail shows buttons such as Archive and
-  // Delete where the date was. If those buttons reach into the subject cell,
-  // move the eye to their left. Only the position on screen is used, so
-  // this keeps working if Gmail renames its internal classes.
+  // Delete where the date was, and they reach into the subject cell. The
+  // eye is always placed just to the left of those buttons, in every row,
+  // so that it does not move on hover. The distance is measured when the
+  // pointer is over a row and saved for the next visit. Only the position
+  // on screen is used, so this keeps working if Gmail renames its classes.
 
-  function placeButton(row) {
+  const OFFSET_KEY = "eyeOffset";
+  let eyeOffset = null;
+
+  function setEyeOffset(px) {
+    eyeOffset = px;
+    root.style.setProperty("--gad-eye-right", `${px}px`);
+  }
+
+  chrome.storage.local.get({ [OFFSET_KEY]: null }, (items) => {
+    const saved = items[OFFSET_KEY];
+    if (typeof saved === "number" && eyeOffset === null) setEyeOffset(saved);
+  });
+
+  function measure(row) {
     const cell = subjectCell(row);
-    const button = cell && cell.querySelector(`:scope > .${BUTTON_CLASS}`);
-    if (!button) return;
-
+    if (!cell) return;
     const cellRect = cell.getBoundingClientRect();
-    let left = cellRect.right;
+    let left = Infinity;
     for (let td = cell.nextElementSibling; td; td = td.nextElementSibling) {
       for (const el of td.querySelectorAll("*")) {
         const r = el.getBoundingClientRect();
@@ -147,8 +160,13 @@
         left = Math.min(left, r.left);
       }
     }
-    const right = left < cellRect.right ? cellRect.right - left + 4 : null;
-    button.style.right = right === null ? "" : `${Math.round(right)}px`;
+    // No quick action buttons over the subject cell: keep the current value.
+    if (left === Infinity) return;
+    const offset = Math.round(cellRect.right - left + 4);
+    if (eyeOffset === null || Math.abs(offset - eyeOffset) > 1) {
+      setEyeOffset(offset);
+      chrome.storage.local.set({ [OFFSET_KEY]: offset });
+    }
   }
 
   let hoveredRow = null;
@@ -159,15 +177,11 @@
       const row =
         event.target instanceof Element ? event.target.closest("tr.zA") : null;
       if (row === hoveredRow) return;
-      if (hoveredRow) {
-        const old = hoveredRow.querySelector(`.${BUTTON_CLASS}`);
-        if (old) old.style.right = "";
-      }
       hoveredRow = row;
       if (row) {
         // Wait one frame, so that Gmail has shown its buttons first.
         requestAnimationFrame(() => {
-          if (hoveredRow === row) placeButton(row);
+          if (hoveredRow === row) measure(row);
         });
       }
     },
@@ -219,7 +233,6 @@
     requestAnimationFrame(() => {
       scheduled = false;
       scan();
-      if (hoveredRow && hoveredRow.isConnected) placeButton(hoveredRow);
     });
   }
 
