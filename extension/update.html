@@ -69,7 +69,15 @@
     <button id="update" disabled>Update now</button>
     <button id="change-folder" class="link" hidden>Select a different folder</button>
 
-    <div id="status"></div>
+    <!-- version-page.js replaces this text when it starts. The text stays
+         only when the script failed to load. -->
+    <div id="status" class="error">
+      The updater script failed to load. Windows security software can block
+      or remove this file. To install the newest version manually, download
+      <a href="https://github.com/merlin-lacuna/gmail-antidistraction/archive/refs/heads/main.zip">the ZIP file</a>,
+      replace the files in the extension folder, and click the reload icon on
+      the extension's card in <code>chrome://extensions</code>.
+    </div>
 
     <div class="help">
       <strong>How this works.</strong> Chrome protects the files of an extension

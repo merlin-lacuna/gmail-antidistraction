@@ -218,11 +218,12 @@ async function runUpdate() {
     const files = await downloadFiles(latest.sha);
 
     setStatus("Installing…");
-    // Write manifest.json last. If the update stops early, Chrome keeps
-    // using the old manifest.json.
-    files.sort((a, b) =>
-      a.path === "manifest.json" ? 1 : b.path === "manifest.json" ? -1 : 0
-    );
+    // Write order: scripts first, then the other files, manifest.json last.
+    // If the update stops early, the old pages still find their scripts,
+    // and Chrome keeps using the old manifest.json.
+    const rank = (p) =>
+      p === "manifest.json" ? 2 : p.endsWith(".js") ? 0 : 1;
+    files.sort((a, b) => rank(a.path) - rank(b.path));
     let changed = 0;
     for (const f of files) {
       step = `write the file ${f.path}`;
@@ -264,6 +265,7 @@ changeBtn.addEventListener("click", async () => {
 // ---- Start ----
 
 (async () => {
+  setStatus("Checking GitHub…");
   $("current").textContent = currentVersion();
   const saved = await loadHandle().catch(() => null);
   if (saved) {

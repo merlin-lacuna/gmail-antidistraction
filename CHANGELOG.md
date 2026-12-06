@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5
+- The updater writes the scripts first, the other files next, and manifest.json last.
+- When the updater script is missing, the update page shows instructions for a manual install.
+- The on/off switch in the popup works even when the update code is missing.
+
 ## 0.3.4
 - The updater scripts have new names: version-page.js and version-core.js. Chrome's Safe Browsing check on Windows refused a new file named update.js.
 - The updater writes only the files that changed.
