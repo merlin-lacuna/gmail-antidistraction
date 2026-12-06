@@ -1,5 +1,5 @@
 // Shared update code: finds the newest version on GitHub and downloads it.
-// The repository is public, so no login is necessary.
+// The repository is public, so the download works without a login.
 
 export const REPO = "merlin-lacuna/gmail-antidistraction";
 export const BRANCH = "main";
@@ -64,12 +64,12 @@ export async function downloadFiles(sha) {
     (e) => e.type === "blob" && e.path.startsWith(prefix)
   );
   if (!entries.some((e) => e.path === `${prefix}manifest.json`)) {
-    throw new Error("The download has no manifest.json. Nothing was changed.");
+    throw new Error("The download is incomplete: manifest.json is missing.");
   }
   return Promise.all(
     entries.map(async (e) => {
       const res = await fetch(`${RAW}/${sha}/${e.path}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`Could not download ${e.path}`);
+      if (!res.ok) throw new Error(`The download of ${e.path} failed (${res.status}).`);
       return { path: e.path.slice(prefix.length), data: await res.arrayBuffer() };
     })
   );

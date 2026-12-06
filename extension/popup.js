@@ -52,7 +52,7 @@ updateBtn.addEventListener("click", async () => {
   try {
     show(await checkForUpdate());
   } catch {
-    updateText.textContent = "Could not check GitHub. Try again later.";
+    updateText.textContent = "The check on GitHub failed. Try again later.";
   }
   updateBtn.disabled = false;
 });

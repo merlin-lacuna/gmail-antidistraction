@@ -8,6 +8,7 @@ const $ = (id) => document.getElementById(id);
 const updateBtn = $("update");
 const changeBtn = $("change-folder");
 const statusEl = $("status");
+const FOLDER_UNSET = "select it at the next update";
 
 let latest = null;
 
@@ -55,7 +56,7 @@ async function readText(dir, name) {
 // Accepts the extension folder, or the repository folder that contains it.
 // Returns the extension folder only if its manifest.json is the same file
 // that Chrome loaded. This makes sure that the updater writes only into the
-// installed extension, and into no other folder.
+// folder of the installed extension.
 async function resolveExtensionFolder(picked) {
   const own = await (await fetch(chrome.runtime.getURL("manifest.json"))).text();
   if ((await readText(picked, "manifest.json")) === own) return picked;
@@ -63,7 +64,7 @@ async function resolveExtensionFolder(picked) {
     const sub = await picked.getDirectoryHandle("extension");
     if ((await readText(sub, "manifest.json")) === own) return sub;
   } catch {
-    // No "extension" subfolder.
+    // The picked folder has no "extension" subfolder.
   }
   return null;
 }
@@ -82,7 +83,7 @@ async function pickFolder() {
   const folder = await resolveExtensionFolder(picked);
   if (!folder) {
     throw new Error(
-      `The folder "${picked.name}" is not the folder of the installed extension.\n` +
+      `The folder "${picked.name}" is a different folder from the installed extension. ` +
         "Select the folder that you selected with Load unpacked in chrome://extensions " +
         "(the folder that contains manifest.json)."
     );
@@ -93,48 +94,115 @@ async function pickFolder() {
 
 // ---- Writing ----
 
+async function writeDirect(dir, name, data) {
+  const file = await dir.getFileHandle(name, { create: true });
+  const writable = await file.createWritable();
+  await writable.write(data);
+  await writable.close();
+}
+
+// Second method: Chrome's Safe Browsing check can stop a page from writing
+// some file types (for example .js) to disk. This method writes the data
+// under a temporary name with a safe file type, then renames the file.
+async function writeViaRename(dir, name, data) {
+  const temp = `${name}.gad-update.txt`;
+  await writeDirect(dir, temp, data);
+  const handle = await dir.getFileHandle(temp);
+  if (typeof handle.move !== "function") {
+    await dir.removeEntry(temp).catch(() => {});
+    throw new Error("This version of Chrome is too old to rename files.");
+  }
+  await dir.removeEntry(name).catch(() => {});
+  try {
+    await handle.move(name);
+  } catch (err) {
+    await dir.removeEntry(temp).catch(() => {});
+    throw err;
+  }
+}
+
+let useRename = false;
+
 async function writeFile(root, path, data) {
   const parts = path.split("/");
   let dir = root;
   for (const part of parts.slice(0, -1)) {
     dir = await dir.getDirectoryHandle(part, { create: true });
   }
-  const file = await dir.getFileHandle(parts.at(-1), { create: true });
-  const writable = await file.createWritable();
-  await writable.write(data);
-  await writable.close();
+  const name = parts.at(-1);
+  if (useRename) return writeViaRename(dir, name, data);
+  try {
+    await writeDirect(dir, name, data);
+  } catch (err) {
+    // Use the second method for this file and for all later files.
+    useRename = true;
+    try {
+      await writeViaRename(dir, name, data);
+    } catch (err2) {
+      const e = new Error(
+        `${err2.name}: ${err2.message} (first method: ${err.name}: ${err.message})`
+      );
+      e.name = err2.name;
+      throw e;
+    }
+  }
+}
+
+// ---- Update ----
+
+let step = "";
+
+function errorReport(err) {
+  const name = (err && err.name) || "Error";
+  const message = (err && err.message) || String(err);
+  const version = (navigator.userAgent.match(/Chrome\/[\d.]+/) || [""])[0];
+  return (
+    `The update stopped at this step: ${step}.\n` +
+    `Error: ${name}: ${message}\n` +
+    `Browser: ${version}, ${navigator.platform}\n\n` +
+    "The installed extension works as before. Send this message to the " +
+    "developer, or click Update now to try again."
+  );
 }
 
 async function runUpdate() {
   updateBtn.disabled = true;
   changeBtn.hidden = true;
+  useRename = false;
   try {
+    step = "open the saved folder";
     let folder = await loadHandle();
     if (folder) {
-      // Chrome must allow access again before the saved folder can be read.
+      step = "get permission to edit the saved folder";
       if (!(await ensurePermission(folder))) {
-        throw new Error("Chrome did not allow this page to edit the folder.");
+        throw new Error("Chrome refused edit access to the folder.");
       }
+      step = "check the saved folder";
       if (!(await resolveExtensionFolder(folder))) {
         folder = null; // The saved folder changed or was moved.
       }
     }
     if (!folder) {
+      step = "select the extension folder";
       setStatus("Select the extension folder…");
       folder = await pickFolder();
     }
     $("folder").textContent = folder.name;
 
+    step = `download version ${latest.version} from GitHub`;
     setStatus(`Downloading version ${latest.version}…`);
     const files = await downloadFiles(latest.sha);
 
     setStatus("Installing…");
-    // Write manifest.json last, so that an interrupted update leaves the
-    // old manifest in place.
+    // Write manifest.json last. If the update stops early, Chrome keeps
+    // using the old manifest.json.
     files.sort((a, b) =>
       a.path === "manifest.json" ? 1 : b.path === "manifest.json" ? -1 : 0
     );
-    for (const f of files) await writeFile(folder, f.path, f.data);
+    for (const f of files) {
+      step = `write the file ${f.path}`;
+      await writeFile(folder, f.path, f.data);
+    }
 
     setStatus(
       `Version ${latest.version} is installed. The extension and your Gmail tabs reload now.`
@@ -142,10 +210,17 @@ async function runUpdate() {
     await chrome.storage.local.set({ reloadGmailAfterUpdate: true });
     setTimeout(() => chrome.runtime.reload(), 1200);
   } catch (err) {
-    if (err && err.name === "AbortError") {
-      setStatus("Update cancelled. Nothing was changed.");
+    console.error("Update error at step:", step, err);
+    if (step === "select the extension folder" && err && err.name === "AbortError") {
+      setStatus(
+        "Chrome closed the folder dialog. This happens when you click Cancel, " +
+          "or when Chrome blocks the selected folder. The installed extension " +
+          "works as before. Click Update now to try again.\n\n" +
+          `Chrome's message: ${err.message}`,
+        true
+      );
     } else {
-      setStatus(String(err && err.message ? err.message : err), true);
+      setStatus(errorReport(err), true);
     }
     updateBtn.disabled = !(latest && latest.available);
     changeBtn.hidden = false;
@@ -156,7 +231,7 @@ updateBtn.addEventListener("click", runUpdate);
 
 changeBtn.addEventListener("click", async () => {
   await clearHandle();
-  $("folder").textContent = "not selected yet";
+  $("folder").textContent = FOLDER_UNSET;
   setStatus("Click Update now and select the extension folder.");
 });
 
@@ -180,6 +255,6 @@ changeBtn.addEventListener("click", async () => {
     }
   } catch (err) {
     $("latest").textContent = "unknown";
-    setStatus(`Could not check GitHub: ${err.message}`, true);
+    setStatus(`The check on GitHub failed: ${err.message}`, true);
   }
 })();

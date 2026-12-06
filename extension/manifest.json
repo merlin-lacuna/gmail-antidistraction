@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Gmail Anti-Distraction",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Blurs email subject lines in the Gmail inbox so that you can sort email by sender.",
   "permissions": [
     "storage",

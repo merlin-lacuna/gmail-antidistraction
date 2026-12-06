@@ -63,7 +63,7 @@
     <table>
       <tr><td>Installed version</td><td id="current">…</td></tr>
       <tr><td>Newest version on GitHub</td><td id="latest">checking…</td></tr>
-      <tr><td>Extension folder</td><td id="folder">not selected yet</td></tr>
+      <tr><td>Extension folder</td><td id="folder">select it at the next update</td></tr>
     </table>
 
     <button id="update" disabled>Update now</button>
@@ -72,8 +72,8 @@
     <div id="status"></div>
 
     <div class="help">
-      <strong>How this works.</strong> Chrome does not let an extension replace
-      its own files. The first time that you update, Chrome asks you to select
+      <strong>How this works.</strong> Chrome protects the files of an extension
+      from changes by the extension itself. The first time that you update, Chrome asks you to select
       the folder that you selected in <code>chrome://extensions</code> with
       <em>Load unpacked</em> (the <code>extension</code> folder), and to allow
       this page to edit it. The updater then downloads the new files from
