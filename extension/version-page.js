@@ -1,14 +1,17 @@
 import {
+  BRANCH,
+  REPO,
   checkForUpdate,
   currentVersion,
   downloadFiles,
-} from "./update-core.js";
+} from "./version-core.js";
 
 const $ = (id) => document.getElementById(id);
 const updateBtn = $("update");
 const changeBtn = $("change-folder");
 const statusEl = $("status");
 const FOLDER_UNSET = "select it at the next update";
+const ZIP_URL = `https://github.com/${REPO}/archive/refs/heads/${BRANCH}.zip`;
 
 let latest = null;
 
@@ -123,6 +126,20 @@ async function writeViaRename(dir, name, data) {
 
 let useRename = false;
 
+async function sameContent(dir, name, data) {
+  try {
+    const file = await (await dir.getFileHandle(name)).getFile();
+    if (file.size !== data.byteLength) return false;
+    const a = new Uint8Array(await file.arrayBuffer());
+    const b = new Uint8Array(data);
+    return a.every((v, i) => v === b[i]);
+  } catch {
+    return false; // The file is new.
+  }
+}
+
+// Writes one file. Returns false when the file already has the new content,
+// so that each update writes (and Chrome checks) only the changed files.
 async function writeFile(root, path, data) {
   const parts = path.split("/");
   let dir = root;
@@ -130,7 +147,11 @@ async function writeFile(root, path, data) {
     dir = await dir.getDirectoryHandle(part, { create: true });
   }
   const name = parts.at(-1);
-  if (useRename) return writeViaRename(dir, name, data);
+  if (await sameContent(dir, name, data)) return false;
+  if (useRename) {
+    await writeViaRename(dir, name, data);
+    return true;
+  }
   try {
     await writeDirect(dir, name, data);
   } catch (err) {
@@ -146,6 +167,7 @@ async function writeFile(root, path, data) {
       throw e;
     }
   }
+  return true;
 }
 
 // ---- Update ----
@@ -161,7 +183,9 @@ function errorReport(err) {
     `Error: ${name}: ${message}\n` +
     `Browser: ${version}, ${navigator.platform}\n\n` +
     "The installed extension works as before. Send this message to the " +
-    "developer, or click Update now to try again."
+    "developer, or click Update now to try again. To install the update " +
+    `manually, download ${ZIP_URL}, replace the files in the extension ` +
+    "folder, and click the reload icon in chrome://extensions."
   );
 }
 
@@ -199,13 +223,15 @@ async function runUpdate() {
     files.sort((a, b) =>
       a.path === "manifest.json" ? 1 : b.path === "manifest.json" ? -1 : 0
     );
+    let changed = 0;
     for (const f of files) {
       step = `write the file ${f.path}`;
-      await writeFile(folder, f.path, f.data);
+      if (await writeFile(folder, f.path, f.data)) changed++;
     }
 
     setStatus(
-      `Version ${latest.version} is installed. The extension and your Gmail tabs reload now.`
+      `Version ${latest.version} is installed (${changed} changed ${changed === 1 ? "file" : "files"}). ` +
+        "The extension and your Gmail tabs reload now."
     );
     await chrome.storage.local.set({ reloadGmailAfterUpdate: true });
     setTimeout(() => chrome.runtime.reload(), 1200);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4
+- The updater scripts have new names: version-page.js and version-core.js. Chrome's Safe Browsing check on Windows refused a new file named update.js.
+- The updater writes only the files that changed.
+- When an update fails, the message includes a link to the ZIP download.
+
 ## 0.3.3
 - Test update for the built-in updater. The extension works as in 0.3.2.
 

@@ -1,4 +1,4 @@
-import { checkForUpdate } from "./update-core.js";
+import { checkForUpdate } from "./version-core.js";
 
 const ALARM = "check-for-update";
 

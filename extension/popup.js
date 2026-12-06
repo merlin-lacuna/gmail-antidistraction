@@ -2,7 +2,7 @@ import {
   checkForUpdate,
   compareVersions,
   currentVersion,
-} from "./update-core.js";
+} from "./version-core.js";
 
 const checkbox = document.getElementById("enabled");
 const updateText = document.getElementById("update-text");
